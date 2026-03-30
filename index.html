@@ -1,0 +1,2269 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Ventas - CAR WASH D'Luxe</title>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #0033A0;
+            --primary-dark: #002266;
+            --primary-light: #4D6BB3;
+            --secondary-color: #00A3E0;
+            --accent-color: #E63946;
+            --light-color: #F5F7FA;
+            --dark-color: #1A1A2E;
+            --gray-color: #6C757D;
+            --success-color: #28A745;
+            --border-radius: 8px;
+            --box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            --transition: all 0.3s ease;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            color: var(--dark-color);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 0 1.5rem;
+        }
+        
+        /* Pantalla de Selección de Turno */
+        .turn-selection {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-dark) 100%);
+        }
+        
+        .turn-modal {
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            padding: 3rem;
+            width: 90%;
+            max-width: 600px;
+            text-align: center;
+            animation: slideIn 0.5s ease;
+        }
+        
+        .turn-logo {
+            max-height: 80px;
+            width: auto;
+            margin-bottom: 1.5rem;
+            object-fit: contain;
+        }
+        
+        .turn-title {
+            color: var(--primary-color);
+            font-weight: 700;
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .turn-subtitle {
+            color: var(--gray-color);
+            margin-bottom: 2rem;
+        }
+        
+        .turn-options {
+            display: flex;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .turn-option {
+            flex: 1;
+            padding: 2rem 1rem;
+            border: 2px solid var(--primary-light);
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            transition: var(--transition);
+            background: white;
+        }
+        
+        .turn-option:hover {
+            border-color: var(--primary-color);
+            transform: translateY(-5px);
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+        }
+        
+        .turn-option.active {
+            border-color: var(--secondary-color);
+            background: linear-gradient(135deg, var(--secondary-color) 0%, #0088CC 100%);
+            color: white;
+        }
+        
+        .turn-icon {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        .turn-name {
+            font-weight: 600;
+            font-size: 1.2rem;
+        }
+        
+        .turn-time {
+            font-size: 0.9rem;
+            opacity: 0.8;
+            margin-top: 0.5rem;
+        }
+        
+        .date-confirmation {
+            margin: 2rem 0;
+            padding: 1.5rem;
+            background: var(--light-color);
+            border-radius: var(--border-radius);
+            text-align: left;
+        }
+        
+        .date-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        
+        .current-date {
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+        
+        .date-label {
+            color: var(--gray-color);
+            font-size: 0.9rem;
+        }
+        
+        .user-selection {
+            margin: 2rem 0;
+            padding: 1.5rem;
+            background: var(--light-color);
+            border-radius: var(--border-radius);
+            text-align: left;
+        }
+        
+        .user-input-container {
+            margin-top: 1rem;
+            position: relative;
+        }
+        
+        .user-input {
+            width: 100%;
+            padding: 1rem;
+            border: 2px solid var(--primary-light);
+            border-radius: var(--border-radius);
+            font-size: 1rem;
+            transition: var(--transition);
+        }
+        
+        .user-input:focus {
+            border-color: var(--primary-color);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(0, 51, 160, 0.1);
+        }
+        
+        .user-input.error {
+            border-color: var(--accent-color);
+        }
+        
+        .error-message {
+            color: var(--accent-color);
+            font-size: 0.9rem;
+            margin-top: 0.5rem;
+            display: none;
+        }
+        
+        .selected-user-display {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 1rem;
+            padding: 0.8rem;
+            background: white;
+            border-radius: var(--border-radius);
+            border-left: 4px solid var(--secondary-color);
+        }
+        
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-dark) 100%);
+            color: white;
+            border: none;
+            padding: 1.2rem 2rem;
+            border-radius: var(--border-radius);
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            width: 100%;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
+        }
+        
+        .btn:disabled {
+            background: #cccccc;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, var(--success-color) 0%, #1e7e34 100%);
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(135deg, var(--gray-color) 0%, #5a6268 100%);
+        }
+        
+        /* Header Ejecutivo */
+        .executive-header {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 1.5rem 0;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .executive-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 300px;
+            height: 100%;
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0,0 L100,0 L100,100 Z" fill="rgba(255,255,255,0.05)"/></svg>');
+            background-size: cover;
+        }
+        
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .logo {
+            max-height: 60px;
+            width: auto;
+            filter: brightness(0) invert(1);
+            object-fit: contain;
+        }
+        
+        .brand-text h1 {
+            font-weight: 700;
+            font-size: 1.8rem;
+            margin-bottom: 0.2rem;
+        }
+        
+        .brand-text p {
+            font-weight: 300;
+            opacity: 0.9;
+            font-size: 0.9rem;
+        }
+        
+        .current-session {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+        
+        .current-turn {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 0.5rem 1rem;
+            border-radius: var(--border-radius);
+            font-weight: 600;
+        }
+        
+        .current-user {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 0.5rem 1rem;
+            border-radius: var(--border-radius);
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .header-stats {
+            display: flex;
+            gap: 1.5rem;
+        }
+        
+        .stat-box {
+            text-align: center;
+            padding: 0.5rem 1rem;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: var(--border-radius);
+            backdrop-filter: blur(10px);
+        }
+        
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 0.2rem;
+        }
+        
+        .stat-label {
+            font-size: 0.8rem;
+            opacity: 0.8;
+        }
+        
+        /* Main Content */
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 2rem;
+            padding: 2rem 0;
+        }
+        
+        /* Panel de Servicios */
+        .services-panel {
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            overflow: hidden;
+        }
+        
+        .panel-header {
+            background: linear-gradient(135deg, var(--secondary-color) 0%, #0088CC 100%);
+            color: white;
+            padding: 1.5rem;
+        }
+        
+        .panel-header h2 {
+            font-weight: 600;
+            font-size: 1.4rem;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+        
+        /* Nuevo diseño compacto para servicios */
+        .services-categories {
+            padding: 1.5rem;
+        }
+        
+        .category-section {
+            margin-bottom: 2rem;
+        }
+        
+        .category-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: var(--primary-color);
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid var(--light-color);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .services-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+        
+        .service-card {
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            padding: 1.2rem;
+            transition: var(--transition);
+            border: 1px solid #eaeaea;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+        
+        .service-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--primary-color);
+            transition: var(--transition);
+        }
+        
+        .service-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
+        }
+        
+        .service-card:hover::before {
+            background: var(--secondary-color);
+        }
+        
+        .service-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 0.8rem;
+        }
+        
+        .service-icon {
+            font-size: 1.8rem;
+            color: var(--primary-color);
+            transition: var(--transition);
+        }
+        
+        .service-card:hover .service-icon {
+            color: var(--secondary-color);
+            transform: scale(1.1);
+        }
+        
+        .service-title {
+            font-weight: 600;
+            font-size: 1rem;
+            color: var(--dark-color);
+            line-height: 1.3;
+        }
+        
+        .service-price {
+            font-size: 1.2rem;
+            color: var(--secondary-color);
+            font-weight: 700;
+            margin: 0.5rem 0;
+        }
+        
+        .service-description {
+            font-size: 0.8rem;
+            color: var(--gray-color);
+            margin-bottom: 1rem;
+            line-height: 1.4;
+            flex-grow: 1;
+        }
+        
+        .quantity-controls {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: auto;
+        }
+        
+        .quantity-btn {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: var(--transition);
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+        
+        .quantity-btn:hover {
+            background: var(--primary-dark);
+            transform: scale(1.1);
+        }
+        
+        .quantity-display {
+            font-weight: 600;
+            font-size: 1rem;
+            min-width: 30px;
+            text-align: center;
+        }
+        
+        /* Panel de Venta */
+        .sale-panel {
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .sale-header {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 1.5rem;
+        }
+        
+        .sale-header h2 {
+            font-weight: 600;
+            font-size: 1.4rem;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+        
+        .cart-summary {
+            padding: 1.5rem;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .cart-items {
+            margin-bottom: 1.5rem;
+            flex-grow: 1;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .cart-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        .cart-item:last-child {
+            border-bottom: none;
+        }
+        
+        .item-info {
+            flex-grow: 1;
+        }
+        
+        .item-name {
+            font-weight: 600;
+            margin-bottom: 0.2rem;
+        }
+        
+        .item-details {
+            font-size: 0.85rem;
+            color: var(--gray-color);
+        }
+        
+        .item-total {
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+        
+        .cart-total {
+            background: var(--light-color);
+            padding: 1.2rem;
+            border-radius: var(--border-radius);
+            display: flex;
+            justify-content: space-between;
+            font-weight: 700;
+            font-size: 1.3rem;
+            color: var(--primary-color);
+            margin-top: auto;
+        }
+        
+        .action-buttons {
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        
+        /* Status Messages */
+        #status {
+            margin-top: 1rem;
+            padding: 1rem;
+            border-radius: var(--border-radius);
+            display: none;
+            animation: slideIn 0.5s ease;
+            font-weight: 500;
+        }
+        
+        .success {
+            background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+            color: #2e7d32;
+            display: block;
+            border-left: 4px solid #4caf50;
+        }
+        
+        .error {
+            background: linear-gradient(135deg, #ffebee 0%, #ffcdd2 100%);
+            color: #c62828;
+            display: block;
+            border-left: 4px solid #f44336;
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+            margin-right: 10px;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* Ticket de impresión */
+        .ticket {
+            display: none;
+            width: 80mm;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            padding: 10px;
+            background: white;
+            margin: 20px auto;
+            border: 1px dashed #ccc;
+        }
+        
+        .ticket-header {
+            text-align: center;
+            margin-bottom: 10px;
+            border-bottom: 2px dashed #000;
+            padding-bottom: 10px;
+        }
+        
+        .ticket-logo {
+            text-align: center;
+            margin-bottom: 5px;
+        }
+        
+        .ticket-logo img {
+            max-width: 100%;
+            max-height: 50px;
+            height: auto;
+            filter: none;
+            object-fit: contain;
+        }
+        
+        .ticket-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin: 5px 0;
+        }
+        
+        .ticket-info {
+            font-size: 12px;
+            margin: 5px 0;
+        }
+        
+        .ticket-items {
+            margin: 10px 0;
+        }
+        
+        .ticket-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            padding-bottom: 5px;
+            border-bottom: 1px dashed #ccc;
+        }
+        
+        .ticket-item-name {
+            font-weight: bold;
+            font-size: 16px;
+        }
+        
+        .ticket-item-details {
+            font-size: 12px;
+            margin-top: 2px;
+        }
+        
+        .ticket-total {
+            border-top: 2px dashed #000;
+            padding-top: 10px;
+            margin-top: 10px;
+            font-weight: bold;
+            font-size: 16px;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .ticket-footer {
+            text-align: center;
+            margin-top: 10px;
+            font-size: 10px;
+            border-top: 1px dashed #000;
+            padding-top: 10px;
+        }
+        
+        /* Footer */
+        .executive-footer {
+            background: var(--dark-color);
+            color: white;
+            padding: 2rem 0;
+            margin-top: 2rem;
+        }
+        
+        .footer-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .footer-logo {
+            max-height: 40px;
+            width: auto;
+            filter: brightness(0) invert(1);
+            object-fit: contain;
+        }
+        
+        .footer-text {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+        
+        /* Modal de Corte */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--box-shadow);
+            padding: 2rem;
+            width: 90%;
+            max-width: 800px;
+            animation: slideIn 0.3s ease;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+        
+        .modal-title {
+            font-size: 1.3rem;
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+        
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--gray-color);
+            transition: var(--transition);
+        }
+        
+        .close-modal:hover {
+            color: var(--dark-color);
+        }
+        
+        .cut-summary {
+            margin-bottom: 1.5rem;
+        }
+        
+        .cut-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 1.5rem;
+            font-size: 0.9rem;
+        }
+        
+        .cut-table th {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 0.8rem;
+            text-align: left;
+            font-weight: 500;
+        }
+        
+        .cut-table td {
+            padding: 0.8rem;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .cut-table tr:last-child td {
+            border-bottom: none;
+            font-weight: 600;
+            background-color: #f8f9fa;
+        }
+        
+        .cut-table tr:hover {
+            background-color: #f5f5f5;
+        }
+        
+        .total-row {
+            font-weight: bold;
+            background-color: #e3f2fd;
+        }
+        
+        .user-section {
+            margin-bottom: 2rem;
+            padding: 1rem;
+            background: var(--light-color);
+            border-radius: var(--border-radius);
+        }
+        
+        .user-section h3 {
+            color: var(--primary-color);
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .services-grid {
+                grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                gap: 1.5rem;
+            }
+            
+            .header-stats {
+                width: 100%;
+                justify-content: space-around;
+            }
+            
+            .services-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .turn-options {
+                flex-direction: column;
+            }
+            
+            .current-session {
+                flex-direction: column;
+                gap: 0.5rem;
+                width: 100%;
+            }
+            
+            .current-turn, .current-user {
+                width: 100%;
+                text-align: center;
+            }
+        }
+        
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            .ticket, .ticket * {
+                visibility: visible;
+            }
+            .ticket {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 80mm;
+                box-shadow: none;
+                border: none;
+            }
+            
+            .cut-modal-content {
+                visibility: visible;
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                box-shadow: none;
+                border: none;
+            }
+        }
+        
+        /* Ocultar elementos inicialmente */
+        .executive-system {
+            display: none;
+        }
+        
+        .date-confirmation, .user-selection {
+            display: none;
+        }
+        
+        /* Estilos para impresión del corte */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            .cut-modal-content, .cut-modal-content * {
+                visibility: visible;
+            }
+            .cut-modal-content {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                box-shadow: none;
+                border: none;
+                padding: 1rem;
+            }
+        }
+        
+        .cut-modal-content {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- Pantalla de Selección de Turno -->
+    <div class="turn-selection" id="turnSelection">
+        <div class="turn-modal">
+            <img src="logo.jpg" alt="Logo CAR WASH D'Luxe" class="turn-logo">
+            <h1 class="turn-title">SISTEMA DE VENTAS</h1>
+            <p class="turn-subtitle">Selecciona tu turno para comenzar</p>
+            
+            <div class="turn-options">
+                <div class="turn-option" data-turn="1">
+                    <div class="turn-icon">
+                        <i class="fas fa-sun"></i>
+                    </div>
+                    <div class="turn-name">TURNO 1</div>
+                    <div class="turn-time">7:20 AM - 2:00 PM</div>
+                </div>
+                
+                <div class="turn-option" data-turn="2">
+                    <div class="turn-icon">
+                        <i class="fas fa-moon"></i>
+                    </div>
+                    <div class="turn-name">TURNO 2</div>
+                    <div class="turn-time">2:00 PM - 8:00 PM</div>
+                </div>
+            </div>
+            
+            <div class="date-confirmation" id="dateConfirmation">
+                <div class="date-info">
+                    <div>
+                        <div class="date-label">Fecha seleccionada:</div>
+                        <div class="current-date" id="currentDateDisplay"></div>
+                    </div>
+                    <button class="btn btn-secondary" onclick="changeDate()" style="width: auto; padding: 0.5rem 1rem;">
+                        <i class="fas fa-calendar-alt"></i> Cambiar
+                    </button>
+                </div>
+                <p style="font-size: 0.9rem; color: var(--gray-color); margin-top: 0.5rem;">
+                    Confirma que la fecha es correcta antes de continuar
+                </p>
+            </div>
+            
+            <div class="user-selection" id="userSelection">
+                <div class="date-info">
+                    <div>
+                        <div class="date-label">Ingresa tu usuario:</div>
+                    </div>
+                </div>
+                <div class="user-input-container">
+                    <input type="text" class="user-input" id="userInput" placeholder="Usuario" maxlength="4">
+                    <div class="error-message" id="userError">Usuario incorrecto. Intenta nuevamente.</div>
+                </div>
+                <div class="selected-user-display" id="selectedUserDisplay" style="display: none;">
+                    <i class="fas fa-user"></i>
+                    <span id="selectedUserName">Usuario seleccionado</span>
+                </div>
+            </div>
+            
+            <button class="btn" id="startSystemBtn" disabled>
+                <i class="fas fa-play-circle"></i> INICIAR SISTEMA
+            </button>
+        </div>
+    </div>
+    
+    <!-- Sistema Ejecutivo (oculto inicialmente) -->
+    <div class="executive-system" id="executiveSystem">
+        <!-- Header Ejecutivo -->
+        <header class="executive-header">
+            <div class="container">
+                <div class="header-content">
+                    <div class="brand">
+                        <img src="logo.jpg" alt="Logo CAR WASH D'Luxe" class="logo">
+                        <div class="brand-text">
+                            <h1>CAR WASH D'LUXE</h1>
+                            <p>Sistema de Ventas</p>
+                        </div>
+                    </div>
+                    
+                    <div class="current-session">
+                        <div class="current-turn" id="currentTurnBadge">
+                            TURNO 1
+                        </div>
+                        <div class="current-user" id="currentUserBadge">
+                            <i class="fas fa-user"></i>
+                            <span id="currentUserName">Usuario</span>
+                        </div>
+                    </div>
+                    
+                    <div class="header-stats">
+                        <div class="stat-box">
+                            <div class="stat-value" id="totalOrders">0</div>
+                            <div class="stat-label">Ventas Hoy</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-value" id="totalRevenue">$0</div>
+                            <div class="stat-label">Ingresos</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-value" id="activeServices">10</div>
+                            <div class="stat-label">Servicios Activos</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="container">
+            <div class="main-content">
+                <!-- Panel de Servicios -->
+                <div class="services-panel">
+                    <div class="panel-header">
+                        <h2><i class="fas fa-concierge-bell"></i> Catálogo de Servicios</h2>
+                    </div>
+                    <div class="services-categories">
+                        <!-- Categoría: Paquetes de Lavado -->
+                        <div class="category-section">
+                            <div class="category-title">
+                                <i class="fas fa-car"></i> Paquetes de Lavado
+                            </div>
+                            <div class="services-grid">
+                                <div class="service-card" id="premiumItem">
+                                    <div class="service-header">
+                                        <div class="service-icon">
+                                            <i class="fas fa-crown"></i>
+                                        </div>
+                                    </div>
+                                    <div class="service-title">PREMIUM</div>
+                                    <div class="service-price" id="premiumPrice">$200.00</div>
+                                    <div class="service-description">Lavado premium con cera y acabado profesional</div>
+                                    <div class="quantity-controls">
+                                        <button class="quantity-btn" onclick="decreaseQuantity('premium')">-</button>
+                                        <div class="quantity-display" id="premiumQuantity">0</div>
+                                        <button class="quantity-btn" onclick="increaseQuantity('premium')">+</button>
+                                    </div>
+                                </div>
+                                
+                                <div class="service-card" id="exteriorItem">
+                                    <div class="service-header">
+                                        <div class="service-icon">
+                                            <i class="fas fa-spray-can"></i>
+                                        </div>
+                                    </div>
+                                    <div class="service-title">EXTERIOR</div>
+                                    <div class="service-price" id="exteriorPrice">$150.00</div>
+                                    <div class="service-description">Lavado exterior completo y secado a mano</div>
+                                    <div class="quantity-controls">
+                                        <button class="quantity-btn" onclick="decreaseQuantity('exterior')">-</button>
+                                        <div class="quantity-display" id="exteriorQuantity">0</div>
+                                        <button class="quantity-btn" onclick="increaseQuantity('exterior')">+</button>
+                                    </div>
+                                </div>
+                                
+                                <div class="service-card" id="deluxeItem">
+                                    <div class="service-header">
+                                        <div class="service-icon">
+                                            <i class="fas fa-gem"></i>
+                                        </div>
+                                    </div>
+                                    <div class="service-title">D'LUXE</div>
+                                    <div class="service-price" id="deluxePrice">$190.00</div>
+                                    <div class="service-description">Lavado de lujo con tratamiento especial</div>
+                                    <div class="quantity-controls">
+                                        <button class="quantity-btn" onclick="decreaseQuantity('deluxe')">-</button>
+                                        <div class="quantity-display" id="deluxeQuantity">0</div>
+                                        <button class="quantity-btn" onclick="increaseQuantity('deluxe')">+</button>
+                                    </div>
+                                </div>
+                                
+                                <div class="service-card" id="aeItem">
+                                    <div class="service-header">
+                                        <div class="service-icon">
+                                            <i class="fas fa-star"></i>
+                                        </div>
+                                    </div>
+                                    <div class="service-title">A/E COMPLETO</div>
+                                    <div class="service-price" id="aePrice">$300.00</div>
+                                    <div class="service-description">Servicio completo interior y exterior</div>
+                                    <div class="quantity-controls">
+                                        <button class="quantity-btn" onclick="decreaseQuantity('ae')">-</button>
+                                        <div class="quantity-display" id="aeQuantity">0</div>
+                                        <button class="quantity-btn" onclick="increaseQuantity('ae')">+</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Categoría: Servicios Especializados -->
+                        <div class="category-section">
+                            <div class="category-title">
+                                <i class="fas fa-tools"></i> Servicios Especializados
+                            </div>
+                            <div class="services-grid">
+                                <div class="service-card" id="enceradoItem">
+                                    <div class="service-header">
+                                        <div class="service-icon">
+                                            <i class="fas fa-shield-alt"></i>
+                                        </div>
+                                    </div>
+                                    <div class="service-title">ENCERADO EXPRESS</div>
+                                    <div class="service-price" id="enceradoPrice">$100.00</div>
+                                    <div class="service-description">Encerado rápido para proteger la pintura</div>
+                                    <div class="quantity-controls">
+                                        <button class="quantity-btn" onclick="decreaseQuantity('encerado')">-</button>
+                                        <div class="quantity-display" id="enceradoQuantity">0</div>
+                                        <button class="quantity-btn" onclick="increaseQuantity('encerado')">+</button>
+                                    </div>
+                                </div>
+                                
+                                <div class="service-card" id="farosItem">
+                                    <div class="service-header">
+                                        <div class="service-icon">
+                                            <i class="fas fa-lightbulb"></i>
+                                        </div>
+                                    </div>
+                                    <div class="service-title">FAROS</div>
+                                    <div class="service-price" id="farosPrice">$250.00</div>
+                                    <div class="service-description">Limpieza y restauración de faros</div>
+                                    <div class="quantity-controls">
+                                        <button class="quantity-btn" onclick="decreaseQuantity('faros')">-</button>
+                                        <div class="quantity-display" id="farosQuantity">0</div>
+                                        <button class="quantity-btn" onclick="increaseQuantity('faros')">+</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Categoría: SPA -->
+                        <div class="category-section">
+                            <div class="category-title">
+                                <i class="fas fa-spa"></i> SPA
+                            </div>
+                            <div class="services-grid">
+                                <div class="service-card" id="spaCocheItem">
+                                    <div class="service-header">
+                                        <div class="service-icon">
+                                            <i class="fas fa-spa"></i>
+                                        </div>
+                                    </div>
+                                    <div class="service-title">SPA COCHE</div>
+                                    <div class="service-price" id="spaCochePrice">$849.00</div>
+                                    <div class="service-description">Tratamiento spa completo para coche</div>
+                                    <div class="quantity-controls">
+                                        <button class="quantity-btn" onclick="decreaseQuantity('spaCoche')">-</button>
+                                        <div class="quantity-display" id="spaCocheQuantity">0</div>
+                                        <button class="quantity-btn" onclick="increaseQuantity('spaCoche')">+</button>
+                                    </div>
+                                </div>
+                                
+                                <div class="service-card" id="spaCamionetaItem">
+                                    <div class="service-header">
+                                        <div class="service-icon">
+                                            <i class="fas fa-spa"></i>
+                                        </div>
+                                    </div>
+                                    <div class="service-title">SPA CAMIONETA</div>
+                                    <div class="service-price" id="spaCamionetaPrice">$949.00</div>
+                                    <div class="service-description">Tratamiento spa completo para camioneta</div>
+                                    <div class="quantity-controls">
+                                        <button class="quantity-btn" onclick="decreaseQuantity('spaCamioneta')">-</button>
+                                        <div class="quantity-display" id="spaCamionetaQuantity">0</div>
+                                        <button class="quantity-btn" onclick="increaseQuantity('spaCamioneta')">+</button>
+                                    </div>
+                                </div>
+                                
+                                <div class="service-card" id="tapiceriaCocheItem">
+                                    <div class="service-header">
+                                        <div class="service-icon">
+                                            <i class="fas fa-couch"></i>
+                                        </div>
+                                    </div>
+                                    <div class="service-title">TAPICERÍA COCHE</div>
+                                    <div class="service-price" id="tapiceriaCochePrice">$849.00</div>
+                                    <div class="service-description">Limpieza profunda de tapicería para coche</div>
+                                    <div class="quantity-controls">
+                                        <button class="quantity-btn" onclick="decreaseQuantity('tapiceriaCoche')">-</button>
+                                        <div class="quantity-display" id="tapiceriaCocheQuantity">0</div>
+                                        <button class="quantity-btn" onclick="increaseQuantity('tapiceriaCoche')">+</button>
+                                    </div>
+                                </div>
+                                
+                                <div class="service-card" id="tapiceriaCamionetaItem">
+                                    <div class="service-header">
+                                        <div class="service-icon">
+                                            <i class="fas fa-couch"></i>
+                                        </div>
+                                    </div>
+                                    <div class="service-title">TAPICERÍA CAMIONETA</div>
+                                    <div class="service-price" id="tapiceriaCamionetaPrice">$949.00</div>
+                                    <div class="service-description">Limpieza profunda de tapicería para camioneta</div>
+                                    <div class="quantity-controls">
+                                        <button class="quantity-btn" onclick="decreaseQuantity('tapiceriaCamioneta')">-</button>
+                                        <div class="quantity-display" id="tapiceriaCamionetaQuantity">0</div>
+                                        <button class="quantity-btn" onclick="increaseQuantity('tapiceriaCamioneta')">+</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Panel de Venta -->
+                <div class="sale-panel">
+                    <div class="sale-header">
+                        <h2><i class="fas fa-cash-register"></i> Proceso de Venta</h2>
+                    </div>
+                    <div class="cart-summary">
+                        <div class="cart-items" id="cartItems">
+                            <div style="text-align: center; color: var(--gray-color); padding: 2rem;">
+                                <i class="fas fa-shopping-cart" style="font-size: 3rem; margin-bottom: 1rem;"></i>
+                                <p>No hay servicios seleccionados</p>
+                            </div>
+                        </div>
+                        <div class="cart-total">
+                            <span>Total:</span>
+                            <span id="cartTotal">$0.00</span>
+                        </div>
+                    </div>
+                    <div class="action-buttons">
+                        <button class="btn btn-success" id="sendOrderBtn" onclick="vender()">
+                            <i class="fas fa-cash-register"></i> VENDER
+                        </button>
+                        <button class="btn btn-secondary" onclick="clearOrder()">
+                            <i class="fas fa-trash"></i> Borrar
+                        </button>
+                        
+                        <!-- Botón de Corte para Turno 2 -->
+                        <button class="btn" id="cutButton" style="display: none;" onclick="openCutModal()">
+                            <i class="fas fa-chart-bar"></i> IMPRIMIR CORTE TOTAL
+                        </button>
+                        
+                        <div id="status"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Ticket de impresión -->
+        <div class="ticket" id="ticket">
+            <div class="ticket-header">
+                <div class="ticket-logo">
+                    <img src="logo.jpg" alt="Logo CAR WASH D'Luxe">
+                </div>
+                <div class="ticket-title">CAR WASH D'LUXE</div>
+                <div class="ticket-info">-----------------------------</div>
+                <div class="ticket-info">Fecha: <span id="ticketDate"></span></div>
+                <div class="ticket-info">Hora: <span id="ticketTime"></span></div>
+                <div class="ticket-info">Turno: <span id="ticketTurn"></span></div>
+                <div class="ticket-info">Vendedor: <span id="ticketUser"></span></div>
+                <div class="ticket-info">Ticket: <span id="ticketId"></span></div>
+                <div class="ticket-info">-----------------------------</div>
+            </div>
+            
+            <div class="ticket-items" id="ticketItems">
+                <!-- Los elementos del ticket se insertarán aquí -->
+            </div>
+            
+            <div class="ticket-total">
+                <span>TOTAL:</span>
+                <span id="ticketTotal">$0.00</span>
+            </div>
+            
+            <div class="ticket-footer">
+                <div>-----------------------------</div>
+                <div>¡Gracias por su preferencia!</div>
+                <div>Vuelva pronto</div>
+                <div>www.lavadodluxe.com</div>
+            </div>
+        </div>
+        
+        <!-- Modal de Corte -->
+        <div class="modal" id="cutModal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div class="modal-title">
+                        <i class="fas fa-chart-bar"></i> CORTE TOTAL DEL DÍA
+                    </div>
+                    <button class="close-modal" onclick="closeCutModal()">&times;</button>
+                </div>
+                
+                <div class="cut-summary">
+                    <div style="margin-bottom: 1rem;">
+                        <strong>Fecha:</strong> <span id="cutDate"></span>
+                    </div>
+                    
+                    <div id="cutContent">
+                        <!-- El contenido del corte se insertará aquí -->
+                    </div>
+                </div>
+                
+                <button class="btn" onclick="printCutReport()">
+                    <i class="fas fa-print"></i> IMPRIMIR CORTE
+                </button>
+            </div>
+        </div>
+        
+        <!-- Contenido para impresión del corte -->
+        <div class="cut-modal-content" id="cutModalContent">
+            <!-- El contenido imprimible se insertará aquí -->
+        </div>
+        
+        <!-- Footer Ejecutivo -->
+        <footer class="executive-footer">
+            <div class="container">
+                <div class="footer-content">
+                    <img src="logo.jpg" alt="Logo CAR WASH D'Luxe" class="footer-logo">
+                    <div class="footer-text">
+                        <p>Sistema de Ventas - CAR WASH D'Luxe &copy; 2025</p>
+                        <p><i class="fas fa-sync-alt"></i> Operaciones en tiempo real</p>
+                    </div>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        // Configuración de Firebase
+        const firebaseConfig = {
+            apiKey: "AIzaSyCLD9Icifmk6p0H6Ux8ZN2X4XXvVCo3SqQ",
+            authDomain: "punto-de-venta-26fcc.firebaseapp.com",
+            databaseURL: "https://punto-de-venta-26fcc-default-rtdb.firebaseio.com",
+            projectId: "punto-de-venta-26fcc",
+            storageBucket: "punto-de-venta-26fcc.firebasestorage.app",
+            messagingSenderId: "89154019931",
+            appId: "1:89154019931:web:ecc969059becc97dd5157e",
+            measurementId: "G-N7XWY27ETC"
+        };
+        
+        // Variables globales
+        let database;
+        let currentTurn = null;
+        let currentDate = null;
+        let currentUser = null;
+        
+        // Lista de usuarios válidos
+        const validUsers = [
+            "NEMO", "YODA", "ELSA", "IRON", "THOR", "LUKE", "LEIA", "JOKR", "BATM", "SUPR",
+            "HULK", "SPID", "LOKI", "GAND", "FROD", "ARAG", "ELFI", "BUZZ", "WOOD", "MINN",
+            "OLAF", "DORY", "SIMB", "MOWG", "SHRK", "FION", "ALAD", "JASM", "MULN", "BELA",
+            "AURI", "NALA", "TARZ", "STIT", "MIKE", "SULL", "GREM", "REXX", "WALL", "EVEA",
+            "TRIN", "NEOX", "R2D2", "BB88", "T800", "AVTR", "GROOT", "VANE", "CRUZ", "JAKE"
+        ];
+        
+        // Elementos de la interfaz
+        const turnSelection = document.getElementById('turnSelection');
+        const executiveSystem = document.getElementById('executiveSystem');
+        const turnOptions = document.querySelectorAll('.turn-option');
+        const startSystemBtn = document.getElementById('startSystemBtn');
+        const dateConfirmation = document.getElementById('dateConfirmation');
+        const userSelection = document.getElementById('userSelection');
+        const userInput = document.getElementById('userInput');
+        const userError = document.getElementById('userError');
+        const selectedUserDisplay = document.getElementById('selectedUserDisplay');
+        const selectedUserName = document.getElementById('selectedUserName');
+        const currentDateDisplay = document.getElementById('currentDateDisplay');
+        const currentTurnBadge = document.getElementById('currentTurnBadge');
+        const currentUserBadge = document.getElementById('currentUserBadge');
+        const currentUserName = document.getElementById('currentUserName');
+        const cutButton = document.getElementById('cutButton');
+        const statusDiv = document.getElementById('status');
+        const sendOrderBtn = document.getElementById('sendOrderBtn');
+        const cartItems = document.getElementById('cartItems');
+        const cartTotal = document.getElementById('cartTotal');
+        const ticket = document.getElementById('ticket');
+        const ticketDate = document.getElementById('ticketDate');
+        const ticketTime = document.getElementById('ticketTime');
+        const ticketTurn = document.getElementById('ticketTurn');
+        const ticketUser = document.getElementById('ticketUser');
+        const ticketId = document.getElementById('ticketId');
+        const ticketItems = document.getElementById('ticketItems');
+        const ticketTotal = document.getElementById('ticketTotal');
+        const cutModal = document.getElementById('cutModal');
+        const cutDate = document.getElementById('cutDate');
+        const cutContent = document.getElementById('cutContent');
+        const cutModalContent = document.getElementById('cutModalContent');
+        
+        // Estadísticas
+        let salesToday = 0;
+        let totalRevenue = 0;
+        const activeServices = 10; // Número fijo de servicios que ofrecemos
+        
+        // Precios de los servicios
+        let prices = {
+            premium: 200.00,
+            exterior: 150.00,
+            deluxe: 190.00,
+            ae: 300.00,
+            encerado: 100.00,
+            faros: 250.00,
+            spaCoche: 849.00,
+            spaCamioneta: 949.00,
+            tapiceriaCoche: 849.00,
+            tapiceriaCamioneta: 949.00
+        };
+        
+        // Cantidades actuales
+        let quantities = {
+            premium: 0,
+            exterior: 0,
+            deluxe: 0,
+            ae: 0,
+            encerado: 0,
+            faros: 0,
+            spaCoche: 0,
+            spaCamioneta: 0,
+            tapiceriaCoche: 0,
+            tapiceriaCamioneta: 0
+        };
+        
+        // Inicializar Firebase
+        function initializeFirebase() {
+            try {
+                if (!firebase.apps.length) {
+                    firebase.initializeApp(firebaseConfig);
+                }
+                database = firebase.database();
+                console.log("Firebase inicializado correctamente");
+                return true;
+            } catch (error) {
+                console.error("Error inicializando Firebase:", error);
+                return false;
+            }
+        }
+        
+        // Configurar selección de turno
+        function setupTurnSelection() {
+            // Configurar validación de usuario
+            setupUserValidation();
+            
+            turnOptions.forEach(option => {
+                option.addEventListener('click', function() {
+                    // Remover clase activa de todos los turnos
+                    turnOptions.forEach(opt => opt.classList.remove('active'));
+                    
+                    // Agregar clase activa al turno seleccionado
+                    this.classList.add('active');
+                    
+                    // Guardar turno seleccionado
+                    currentTurn = this.getAttribute('data-turn');
+                    
+                    // Mostrar confirmación de fecha
+                    showDateConfirmation();
+                });
+            });
+            
+            // Configurar botón de inicio
+            startSystemBtn.addEventListener('click', function() {
+                if (currentTurn && currentUser) {
+                    startSystem();
+                }
+            });
+        }
+        
+        // Configurar validación de usuario
+        function setupUserValidation() {
+            userInput.addEventListener('input', function() {
+                const userValue = this.value.toUpperCase();
+                
+                // Limpiar errores
+                userError.style.display = 'none';
+                userInput.classList.remove('error');
+                
+                // Verificar si el usuario es válido
+                if (userValue.length === 4) {
+                    if (validUsers.includes(userValue)) {
+                        // Usuario válido
+                        currentUser = userValue;
+                        selectedUserName.textContent = currentUser;
+                        selectedUserDisplay.style.display = 'flex';
+                        
+                        // Habilitar botón de inicio si ya se seleccionó turno
+                        if (currentTurn) {
+                            startSystemBtn.disabled = false;
+                        }
+                    } else {
+                        // Usuario inválido
+                        userError.style.display = 'block';
+                        userInput.classList.add('error');
+                        currentUser = null;
+                        selectedUserDisplay.style.display = 'none';
+                        startSystemBtn.disabled = true;
+                    }
+                } else {
+                    // Usuario incompleto
+                    currentUser = null;
+                    selectedUserDisplay.style.display = 'none';
+                    startSystemBtn.disabled = true;
+                }
+            });
+        }
+        
+        // Mostrar confirmación de fecha
+        function showDateConfirmation() {
+            // Obtener fecha actual
+            const now = new Date();
+            currentDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            
+            // Mostrar fecha en formato legible
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            currentDateDisplay.textContent = currentDate.toLocaleDateString('es-MX', options);
+            
+            // Mostrar sección de confirmación
+            dateConfirmation.style.display = 'block';
+            userSelection.style.display = 'block';
+            
+            // Cambiar texto del botón
+            startSystemBtn.innerHTML = `<i class="fas fa-arrow-right"></i> CONTINUAR`;
+        }
+        
+        // Cambiar fecha (función para futura implementación)
+        function changeDate() {
+            // En una implementación real, aquí se abriría un selector de fecha
+            alert("En una implementación completa, aquí se abriría un selector de fecha para cambiar la fecha.");
+        }
+        
+        // Iniciar sistema
+        function startSystem() {
+            // Ocultar selección de turno
+            turnSelection.style.display = 'none';
+            
+            // Mostrar sistema ejecutivo
+            executiveSystem.style.display = 'block';
+            
+            // Actualizar display del turno y usuario
+            currentTurnBadge.textContent = `TURNO ${currentTurn}`;
+            currentUserName.textContent = currentUser;
+            
+            // Mostrar botón de corte si es turno 2
+            if (currentTurn === '2') {
+                cutButton.style.display = 'block';
+            }
+            
+            // Inicializar Firebase
+            if (initializeFirebase()) {
+                // Cargar precios desde Firebase
+                loadPricesFromFirebase();
+                // Cargar estadísticas del día
+                loadStatistics();
+                showStatus("Sistema iniciado correctamente", "success");
+                setTimeout(() => {
+                    statusDiv.style.display = "none";
+                }, 3000);
+            } else {
+                showStatus("Error de conexión a la base de datos", "error");
+            }
+        }
+        
+        // Cargar precios desde Firebase
+        function loadPricesFromFirebase() {
+            database.ref('prices').once('value')
+                .then((snapshot) => {
+                    if (snapshot.exists()) {
+                        const firebasePrices = snapshot.val();
+                        // Actualizar precios locales con los de Firebase
+                        for (const key in firebasePrices) {
+                            if (prices.hasOwnProperty(key)) {
+                                prices[key] = firebasePrices[key];
+                            }
+                        }
+                        updatePriceDisplays();
+                    }
+                })
+                .catch((error) => {
+                    console.error("Error cargando precios:", error);
+                });
+        }
+        
+        // Cargar estadísticas del día actual
+        function loadStatistics() {
+            const todayStart = currentDate.getTime();
+            const todayEnd = todayStart + (24 * 60 * 60 * 1000);
+            
+            database.ref('orders')
+                .orderByChild('timestamp')
+                .startAt(todayStart)
+                .endAt(todayEnd)
+                .once('value')
+                .then((snapshot) => {
+                    if (snapshot.exists()) {
+                        salesToday = 0;
+                        totalRevenue = 0;
+                        
+                        snapshot.forEach((childSnapshot) => {
+                            const order = childSnapshot.val();
+                            // Solo contar órdenes del turno actual y usuario actual
+                            if (order.turn === currentTurn && order.user === currentUser) {
+                                salesToday++;
+                                totalRevenue += order.total || 0;
+                            }
+                        });
+                        
+                        updateStatistics();
+                    }
+                })
+                .catch((error) => {
+                    console.error("Error cargando estadísticas:", error);
+                });
+        }
+        
+        // Actualizar estadísticas en la interfaz
+        function updateStatistics() {
+            document.getElementById('totalOrders').textContent = salesToday;
+            document.getElementById('totalRevenue').textContent = `$${totalRevenue.toFixed(2)}`;
+            document.getElementById('activeServices').textContent = activeServices;
+        }
+        
+        // Actualizar las visualizaciones de precios en la interfaz
+        function updatePriceDisplays() {
+            document.getElementById('premiumPrice').textContent = `$${prices.premium.toFixed(2)}`;
+            document.getElementById('exteriorPrice').textContent = `$${prices.exterior.toFixed(2)}`;
+            document.getElementById('deluxePrice').textContent = `$${prices.deluxe.toFixed(2)}`;
+            document.getElementById('aePrice').textContent = `$${prices.ae.toFixed(2)}`;
+            document.getElementById('enceradoPrice').textContent = `$${prices.encerado.toFixed(2)}`;
+            document.getElementById('farosPrice').textContent = `$${prices.faros.toFixed(2)}`;
+            document.getElementById('spaCochePrice').textContent = `$${prices.spaCoche.toFixed(2)}`;
+            document.getElementById('spaCamionetaPrice').textContent = `$${prices.spaCamioneta.toFixed(2)}`;
+            document.getElementById('tapiceriaCochePrice').textContent = `$${prices.tapiceriaCoche.toFixed(2)}`;
+            document.getElementById('tapiceriaCamionetaPrice').textContent = `$${prices.tapiceriaCamioneta.toFixed(2)}`;
+        }
+        
+        // Función para aumentar la cantidad
+        function increaseQuantity(service) {
+            quantities[service]++;
+            updateQuantityDisplay(service);
+            updateCartSummary();
+        }
+        
+        // Función para disminuir la cantidad
+        function decreaseQuantity(service) {
+            if (quantities[service] > 0) {
+                quantities[service]--;
+                updateQuantityDisplay(service);
+                updateCartSummary();
+            }
+        }
+        
+        // Actualizar la visualización de cantidad
+        function updateQuantityDisplay(service) {
+            document.getElementById(`${service}Quantity`).textContent = quantities[service];
+        }
+        
+        // Actualizar el resumen del carrito
+        function updateCartSummary() {
+            let hasItems = false;
+            let total = 0;
+            let itemsHTML = '';
+            
+            // Verificar cada servicio
+            for (const service in quantities) {
+                if (quantities[service] > 0) {
+                    hasItems = true;
+                    const serviceTotal = quantities[service] * prices[service];
+                    total += serviceTotal;
+                    
+                    let serviceName = '';
+                    let serviceDesc = '';
+                    switch(service) {
+                        case 'premium': 
+                            serviceName = 'PREMIUM';
+                            serviceDesc = 'Lavado premium con cera';
+                            break;
+                        case 'exterior': 
+                            serviceName = 'EXTERIOR';
+                            serviceDesc = 'Lavado exterior completo';
+                            break;
+                        case 'deluxe': 
+                            serviceName = 'D\'LUXE';
+                            serviceDesc = 'Lavado de lujo especial';
+                            break;
+                        case 'ae': 
+                            serviceName = 'A/E COMPLETO';
+                            serviceDesc = 'Interior y exterior completo';
+                            break;
+                        case 'encerado': 
+                            serviceName = 'ENCERADO EXPRESS';
+                            serviceDesc = 'Protección y brillo';
+                            break;
+                        case 'faros': 
+                            serviceName = 'FAROS';
+                            serviceDesc = 'Limpieza y restauración';
+                            break;
+                        case 'spaCoche': 
+                            serviceName = 'SPA COCHE';
+                            serviceDesc = 'Tratamiento spa completo';
+                            break;
+                        case 'spaCamioneta': 
+                            serviceName = 'SPA CAMIONETA';
+                            serviceDesc = 'Tratamiento spa completo';
+                            break;
+                        case 'tapiceriaCoche': 
+                            serviceName = 'TAPICERÍA COCHE';
+                            serviceDesc = 'Limpieza profunda';
+                            break;
+                        case 'tapiceriaCamioneta': 
+                            serviceName = 'TAPICERÍA CAMIONETA';
+                            serviceDesc = 'Limpieza profunda';
+                            break;
+                    }
+                    
+                    itemsHTML += `
+                        <div class="cart-item">
+                            <div class="item-info">
+                                <div class="item-name">${serviceName}</div>
+                                <div class="item-details">${quantities[service]} x $${prices[service].toFixed(2)}</div>
+                            </div>
+                            <div class="item-total">$${serviceTotal.toFixed(2)}</div>
+                        </div>
+                    `;
+                }
+            }
+            
+            // Mostrar u ocultar el resumen del carrito
+            if (hasItems) {
+                cartItems.innerHTML = itemsHTML;
+                cartTotal.textContent = `$${total.toFixed(2)}`;
+            } else {
+                cartItems.innerHTML = `
+                    <div style="text-align: center; color: var(--gray-color); padding: 2rem;">
+                        <i class="fas fa-shopping-cart" style="font-size: 3rem; margin-bottom: 1rem;"></i>
+                        <p>No hay servicios seleccionados</p>
+                    </div>
+                `;
+                cartTotal.textContent = `$0.00`;
+            }
+        }
+        
+        // Función VENDER
+        function vender() {
+            // Verificar que Firebase esté inicializado
+            if (!database) {
+                showStatus("Error: No se pudo conectar a la base de datos", "error");
+                return;
+            }
+            
+            // Verificar que hay al menos un servicio seleccionado
+            let hasItems = false;
+            for (const service in quantities) {
+                if (quantities[service] > 0) {
+                    hasItems = true;
+                    break;
+                }
+            }
+            
+            if (!hasItems) {
+                showStatus("Por favor selecciona al menos un servicio", "error");
+                return;
+            }
+            
+            // Generar ticket
+            generarTicket();
+            
+            // Mostrar loading en el botón
+            sendOrderBtn.disabled = true;
+            sendOrderBtn.innerHTML = `<span class="loading"></span> PROCESANDO VENTA...`;
+            showStatus("Procesando venta y generando ticket...", "success");
+            
+            // Generar ID único para el pedido
+            const orderId = database.ref().child('orders').push().key;
+            const orderTotal = calculateTotal();
+            const now = new Date();
+            
+            // Crear objeto de pedido
+            const orderData = {
+                id: orderId,
+                timestamp: now.getTime(),
+                date: now.toISOString().split('T')[0], // Fecha en formato YYYY-MM-DD
+                turn: currentTurn,
+                user: currentUser,
+                premium: quantities.premium,
+                exterior: quantities.exterior,
+                deluxe: quantities.deluxe,
+                ae: quantities.ae,
+                encerado: quantities.encerado,
+                faros: quantities.faros,
+                spaCoche: quantities.spaCoche,
+                spaCamioneta: quantities.spaCamioneta,
+                tapiceriaCoche: quantities.tapiceriaCoche,
+                tapiceriaCamioneta: quantities.tapiceriaCamioneta,
+                total: orderTotal,
+                status: "completed"
+            };
+            
+            const updates = {};
+            updates['orders/' + orderId] = orderData;
+            
+            database.ref().update(updates)
+                .then(() => {
+                    // Actualizar estadísticas
+                    salesToday++;
+                    totalRevenue += orderTotal;
+                    updateStatistics();
+                    
+                    showStatus("✔ VENTA REALIZADA: El pedido ha sido registrado en caja", "success");
+                    
+                    // Mostrar y imprimir ticket
+                    setTimeout(() => {
+                        ticket.style.display = 'block';
+                        window.print();
+                        ticket.style.display = 'none';
+                    }, 500);
+                    
+                    // Limpiar el pedido después de enviarlo
+                    setTimeout(() => {
+                        clearOrder();
+                        
+                        // Restaurar botón después de 2 segundos
+                        sendOrderBtn.disabled = false;
+                        sendOrderBtn.innerHTML = `<i class="fas fa-cash-register"></i> VENDER`;
+                        
+                        // Limpiar el mensaje de estado después de 5 segundos
+                        setTimeout(() => {
+                            statusDiv.textContent = "";
+                            statusDiv.className = "";
+                            statusDiv.style.display = "none";
+                        }, 5000);
+                    }, 200);
+                })
+                .catch((error) => {
+                    console.error("Error detallado:", error);
+                    let errorMessage = "No se pudo procesar la venta. ";
+                    
+                    if (error.code === 'PERMISSION_DENIED') {
+                        errorMessage += "Error de permisos en la base de datos.";
+                    } else if (error.code === 'NETWORK_ERROR') {
+                        errorMessage += "Error de conexión a internet.";
+                    } else {
+                        errorMessage += "Intenta nuevamente.";
+                    }
+                    
+                    showStatus("✖ ERROR: " + errorMessage, "error");
+                    
+                    // Restaurar botón
+                    sendOrderBtn.disabled = false;
+                    sendOrderBtn.innerHTML = `<i class="fas fa-cash-register"></i> VENDER`;
+                });
+        }
+        
+        // Generar ticket de venta
+        function generarTicket() {
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('es-MX');
+            const timeStr = now.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+            const ticketIdStr = 'T' + now.getTime().toString().substr(-6);
+            
+            ticketDate.textContent = dateStr;
+            ticketTime.textContent = timeStr;
+            ticketTurn.textContent = `TURNO ${currentTurn}`;
+            ticketUser.textContent = currentUser;
+            ticketId.textContent = ticketIdStr;
+            
+            let itemsHTML = '';
+            let total = 0;
+            
+            // Generar items del ticket
+            for (const service in quantities) {
+                if (quantities[service] > 0) {
+                    const serviceTotal = quantities[service] * prices[service];
+                    total += serviceTotal;
+                    
+                    let serviceName = '';
+                    let serviceDesc = '';
+                    switch(service) {
+                        case 'premium': 
+                            serviceName = 'PREMIUM';
+                            serviceDesc = 'Lavado premium con cera';
+                            break;
+                        case 'exterior': 
+                            serviceName = 'EXTERIOR';
+                            serviceDesc = 'Lavado exterior completo';
+                            break;
+                        case 'deluxe': 
+                            serviceName = 'D\'LUXE';
+                            serviceDesc = 'Lavado de lujo especial';
+                            break;
+                        case 'ae': 
+                            serviceName = 'A/E COMPLETO';
+                            serviceDesc = 'Interior y exterior completo';
+                            break;
+                        case 'encerado': 
+                            serviceName = 'ENCERADO EXPRESS';
+                            serviceDesc = 'Protección y brillo';
+                            break;
+                        case 'faros': 
+                            serviceName = 'FAROS';
+                            serviceDesc = 'Limpieza y restauración';
+                            break;
+                        case 'spaCoche': 
+                            serviceName = 'SPA COCHE';
+                            serviceDesc = 'Tratamiento spa completo';
+                            break;
+                        case 'spaCamioneta': 
+                            serviceName = 'SPA CAMIONETA';
+                            serviceDesc = 'Tratamiento spa completo';
+                            break;
+                        case 'tapiceriaCoche': 
+                            serviceName = 'TAPICERÍA COCHE';
+                            serviceDesc = 'Limpieza profunda';
+                            break;
+                        case 'tapiceriaCamioneta': 
+                            serviceName = 'TAPICERÍA CAMIONETA';
+                            serviceDesc = 'Limpieza profunda';
+                            break;
+                    }
+                    
+                    itemsHTML += `
+                        <div class="ticket-item">
+                            <div>
+                                <div class="ticket-item-name">${serviceName}</div>
+                                <div class="ticket-item-details">${serviceDesc} - ${quantities[service]} x $${prices[service].toFixed(2)}</div>
+                            </div>
+                            <div>$${serviceTotal.toFixed(2)}</div>
+                        </div>
+                    `;
+                }
+            }
+            
+            ticketItems.innerHTML = itemsHTML;
+            ticketTotal.textContent = `$${total.toFixed(2)}`;
+        }
+        
+        // Calcular el total del pedido
+        function calculateTotal() {
+            let total = 0;
+            for (const service in quantities) {
+                total += quantities[service] * prices[service];
+            }
+            return total;
+        }
+        
+        // Borrar
+        function clearOrder() {
+            quantities = {
+                premium: 0,
+                exterior: 0,
+                deluxe: 0,
+                ae: 0,
+                encerado: 0,
+                faros: 0,
+                spaCoche: 0,
+                spaCamioneta: 0,
+                tapiceriaCoche: 0,
+                tapiceriaCamioneta: 0
+            };
+            
+            for (const service in quantities) {
+                updateQuantityDisplay(service);
+            }
+            
+            updateCartSummary();
+        }
+        
+        // Abrir modal de corte
+        function openCutModal() {
+            // Obtener datos del día
+            const todayStart = currentDate.getTime();
+            const todayEnd = todayStart + (24 * 60 * 60 * 1000);
+            
+            database.ref('orders')
+                .orderByChild('timestamp')
+                .startAt(todayStart)
+                .endAt(todayEnd)
+                .once('value')
+                .then((snapshot) => {
+                    if (snapshot.exists()) {
+                        // Procesar datos para el corte
+                        const cutData = processCutData(snapshot);
+                        // Actualizar modal
+                        updateCutModal(cutData);
+                        cutModal.style.display = 'flex';
+                    } else {
+                        alert("No hay datos de ventas para el día de hoy.");
+                    }
+                })
+                .catch((error) => {
+                    console.error("Error cargando datos de corte:", error);
+                    alert("Error al cargar los datos del corte.");
+                });
+        }
+        
+        // Procesar datos para el corte
+        function processCutData(snapshot) {
+            const data = {
+                turn1: { total: 0, users: {}, services: {} },
+                turn2: { total: 0, users: {}, services: {} },
+                general: { total: 0, users: {}, services: {} }
+            };
+            
+            snapshot.forEach((childSnapshot) => {
+                const order = childSnapshot.val();
+                const turn = order.turn;
+                const user = order.user;
+                
+                // Inicializar datos del usuario si no existen
+                if (!data[turn === '1' ? 'turn1' : 'turn2'].users[user]) {
+                    data[turn === '1' ? 'turn1' : 'turn2'].users[user] = { total: 0, services: {} };
+                }
+                if (!data.general.users[user]) {
+                    data.general.users[user] = { total: 0, services: {} };
+                }
+                
+                // Sumar totales
+                data[turn === '1' ? 'turn1' : 'turn2'].total += order.total;
+                data[turn === '1' ? 'turn1' : 'turn2'].users[user].total += order.total;
+                data.general.total += order.total;
+                data.general.users[user].total += order.total;
+                
+                // Procesar servicios
+                for (const service in prices) {
+                    if (order[service] > 0) {
+                        const serviceTotal = order[service] * prices[service];
+                        
+                        // Inicializar servicio si no existe
+                        if (!data[turn === '1' ? 'turn1' : 'turn2'].services[service]) {
+                            data[turn === '1' ? 'turn1' : 'turn2'].services[service] = 0;
+                        }
+                        if (!data[turn === '1' ? 'turn1' : 'turn2'].users[user].services[service]) {
+                            data[turn === '1' ? 'turn1' : 'turn2'].users[user].services[service] = 0;
+                        }
+                        if (!data.general.services[service]) {
+                            data.general.services[service] = 0;
+                        }
+                        if (!data.general.users[user].services[service]) {
+                            data.general.users[user].services[service] = 0;
+                        }
+                        
+                        // Sumar servicios
+                        data[turn === '1' ? 'turn1' : 'turn2'].services[service] += serviceTotal;
+                        data[turn === '1' ? 'turn1' : 'turn2'].users[user].services[service] += serviceTotal;
+                        data.general.services[service] += serviceTotal;
+                        data.general.users[user].services[service] += serviceTotal;
+                    }
+                }
+            });
+            
+            return data;
+        }
+        
+        // Actualizar modal de corte
+        function updateCutModal(cutData) {
+            // Actualizar fecha
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            cutDate.textContent = currentDate.toLocaleDateString('es-MX', options);
+            
+            // Generar contenido del corte
+            let contentHTML = '';
+            
+            // Resumen por turnos
+            contentHTML += `
+                <div class="user-section">
+                    <h3><i class="fas fa-chart-pie"></i> RESUMEN POR TURNOS</h3>
+                    <table class="cut-table">
+                        <thead>
+                            <tr>
+                                <th>TURNO</th>
+                                <th>TOTAL</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Turno 1</td>
+                                <td>$${cutData.turn1.total.toFixed(2)}</td>
+                            </tr>
+                            <tr>
+                                <td>Turno 2</td>
+                                <td>$${cutData.turn2.total.toFixed(2)}</td>
+                            </tr>
+                            <tr class="total-row">
+                                <td><strong>TOTAL GENERAL</strong></td>
+                                <td><strong>$${cutData.general.total.toFixed(2)}</strong></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            `;
+            
+            // Ventas por usuario
+            contentHTML += `
+                <div class="user-section">
+                    <h3><i class="fas fa-users"></i> VENTAS POR USUARIO</h3>
+                    <table class="cut-table">
+                        <thead>
+                            <tr>
+                                <th>USUARIO</th>
+                                <th>TURNO 1</th>
+                                <th>TURNO 2</th>
+                                <th>TOTAL</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+            
+            // Obtener todos los usuarios únicos
+            const allUsers = [...new Set([...Object.keys(cutData.turn1.users), ...Object.keys(cutData.turn2.users)])];
+            
+            allUsers.forEach(user => {
+                const turn1Amount = cutData.turn1.users[user] ? cutData.turn1.users[user].total : 0;
+                const turn2Amount = cutData.turn2.users[user] ? cutData.turn2.users[user].total : 0;
+                const totalAmount = turn1Amount + turn2Amount;
+                
+                contentHTML += `
+                    <tr>
+                        <td>${user}</td>
+                        <td>$${turn1Amount.toFixed(2)}</td>
+                        <td>$${turn2Amount.toFixed(2)}</td>
+                        <td>$${totalAmount.toFixed(2)}</td>
+                    </tr>
+                `;
+            });
+            
+            contentHTML += `
+                        </tbody>
+                    </table>
+                </div>
+            `;
+            
+            // Resumen de servicios
+            contentHTML += `
+                <div class="user-section">
+                    <h3><i class="fas fa-concierge-bell"></i> RESUMEN DE SERVICIOS</h3>
+                    <table class="cut-table">
+                        <thead>
+                            <tr>
+                                <th>SERVICIO</th>
+                                <th>TURNO 1</th>
+                                <th>TURNO 2</th>
+                                <th>TOTAL</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+            
+            for (const service in prices) {
+                let serviceName = '';
+                switch(service) {
+                    case 'premium': serviceName = 'PREMIUM'; break;
+                    case 'exterior': serviceName = 'EXTERIOR'; break;
+                    case 'deluxe': serviceName = 'D\'LUXE'; break;
+                    case 'ae': serviceName = 'A/E COMPLETO'; break;
+                    case 'encerado': serviceName = 'ENCERADO EXPRESS'; break;
+                    case 'faros': serviceName = 'FAROS'; break;
+                    case 'spaCoche': serviceName = 'SPA COCHE'; break;
+                    case 'spaCamioneta': serviceName = 'SPA CAMIONETA'; break;
+                    case 'tapiceriaCoche': serviceName = 'TAPICERÍA COCHE'; break;
+                    case 'tapiceriaCamioneta': serviceName = 'TAPICERÍA CAMIONETA'; break;
+                }
+                
+                const turn1Amount = cutData.turn1.services[service] || 0;
+                const turn2Amount = cutData.turn2.services[service] || 0;
+                const totalAmount = turn1Amount + turn2Amount;
+                
+                if (totalAmount > 0) {
+                    contentHTML += `
+                        <tr>
+                            <td>${serviceName}</td>
+                            <td>$${turn1Amount.toFixed(2)}</td>
+                            <td>$${turn2Amount.toFixed(2)}</td>
+                            <td>$${totalAmount.toFixed(2)}</td>
+                        </tr>
+                    `;
+                }
+            }
+            
+            contentHTML += `
+                        </tbody>
+                    </table>
+                </div>
+            `;
+            
+            cutContent.innerHTML = contentHTML;
+            
+            // También actualizar el contenido para impresión
+            cutModalContent.innerHTML = `
+                <div style="padding: 2rem; font-family: Arial, sans-serif;">
+                    <div style="text-align: center; margin-bottom: 2rem;">
+                        <h1 style="color: #0033A0; margin-bottom: 0.5rem;">CAR WASH D'LUXE</h1>
+                        <h2 style="color: #6C757D; margin-bottom: 1rem;">CORTE TOTAL DEL DÍA</h2>
+                        <p><strong>Fecha:</strong> ${currentDate.toLocaleDateString('es-MX', options)}</p>
+                    </div>
+                    ${contentHTML}
+                    <div style="margin-top: 2rem; text-align: center; font-size: 0.9rem; color: #6C757D;">
+                        <p>Reporte generado el ${new Date().toLocaleString('es-MX')}</p>
+                    </div>
+                </div>
+            `;
+        }
+        
+        // Cerrar modal de corte
+        function closeCutModal() {
+            cutModal.style.display = 'none';
+        }
+        
+        // Imprimir corte
+        function printCutReport() {
+            cutModalContent.style.display = 'block';
+            window.print();
+            cutModalContent.style.display = 'none';
+        }
+        
+        function showStatus(message, type) {
+            statusDiv.textContent = message;
+            statusDiv.className = type;
+            statusDiv.style.display = "block";
+        }
+        
+        // Inicializar la aplicación
+        document.addEventListener('DOMContentLoaded', function() {
+            setupTurnSelection();
+        });
+    </script>
+</body>
+</html>
